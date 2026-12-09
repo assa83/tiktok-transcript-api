@@ -1,0 +1,10 @@
+{
+  "name": "tiktok-transcript-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TikTok transcript API in Python and JavaScript: video to text, timestamps, SRT and VTT for videos and whole profiles. n8n monitor workflow and MCP for AI agents.",
+  "license": "MIT",
+  "scripts": { "start": "node example.mjs" },
+  "dependencies": { "apify-client": "^2.25.0" }
+}

@@ -1,0 +1,134 @@
+{
+  "name": "Apify tiktok-transcript-scraper (daily new videos of creators)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "162d2e37-6988-43b7-bfc5-4275275fc763",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/lagenuina_agency~tiktok-transcript-scraper/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"profiles\": [\n    \"garyvee\",\n    \"nasa\"\n  ],\n  \"maxVideosPerProfile\": 15,\n  \"onlyNew\": true,\n  \"monitorStoreName\": \"n8n-tiktok-transcripts\"\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "4160113f-e711-4236-9066-ca73d8b94c51",
+      "name": "Run Apify actor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Apify API token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One row per new video with speech (Google Sheets cells hold up to 50,000 characters).\nreturn $input.all().filter(({ json }) => json.transcriptAvailable).map(({ json }) => ({ json: {\n  date: new Date().toISOString().slice(0, 10), author: json.authorName, posted: json.createTimeISO, url: json.url,\n  views: json.playCount, language: json.language, words: json.wordCount, transcript: json.transcript.slice(0, 49000),\n} }));"
+      },
+      "id": "c2144509-155b-4cbc-92ed-75fbe1c26150",
+      "name": "Keep transcripts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Sheet1"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "86ba41b3-7568-4648-befb-e7c67581f81e",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run Apify actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Apify actor": {
+      "main": [
+        [
+          {
+            "node": "Keep transcripts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep transcripts": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "active": false
+}
